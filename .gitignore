@@ -1,0 +1,17 @@
+# 환경변수 (절대 Git에 올리면 안 됨!)
+.env
+
+# Python 가상환경
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
