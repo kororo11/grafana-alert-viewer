@@ -252,6 +252,12 @@
             .action-menu button.danger:hover {
                 background: #fee2e2;
             }
+            .action-menu button[hidden] {
+                display: none;
+            }
+            .action-menu button.danger.solo {
+                border-top: none;
+            }
 
             /* 결과 메시지 */
             .notice {
@@ -368,7 +374,11 @@
                 function getSelected() {
                     return rowChecks()
                         .filter((cb) => cb.checked)
-                        .map((cb) => ({ id: cb.value, name: cb.getAttribute("data-name") }));
+                        .map((cb) => ({
+                            id: cb.value,
+                            name: cb.getAttribute("data-name"),
+                            state: cb.getAttribute("data-state"),
+                        }));
                 }
 
                 function updateSelectionUi() {
@@ -419,7 +429,7 @@
                             return (
                                 '<tr class="data-row">' +
                                 '<td class="check-col"><input type="checkbox" class="row-check" value="' +
-                                id + '" data-name="' + name + '" aria-label="알람 ' + id + ' 선택" /></td>' +
+                                id + '" data-name="' + name + '" data-state="' + escapeHtml(a.state || "") + '" aria-label="알람 ' + id + ' 선택" /></td>' +
                                 "<td>" + escapeHtml(a.id ?? "-") + "</td>" +
                                 '<td><span class="badge ' + escapeHtml(a.state || "") + '">' +
                                 escapeHtml(a.state || "-") + "</span></td>" +
@@ -492,12 +502,23 @@
                     menuCtx = { btn, targets };
                     btn.classList.add("active");
 
+                    // 선택 상태에 따라 노출할 작업 결정
+                    //  - 전부 paused      : 비활성화 해제, 삭제
+                    //  - 전부 paused 아님 : 비활성화, 삭제
+                    //  - 혼재             : 삭제만
+                    const pausedCount = targets.filter((t) => t.state === "paused").length;
+                    const allowed = new Set(["delete"]);
+                    if (pausedCount === targets.length) allowed.add("resume");
+                    else if (pausedCount === 0) allowed.add("pause");
+
                     const menu = $("actionMenu");
                     menu.querySelectorAll("button[data-action]").forEach((item) => {
+                        const action = item.getAttribute("data-action");
+                        item.hidden = !allowed.has(action);
                         item.textContent =
-                            "선택한 알람 " + ACTIONS[item.getAttribute("data-action")].label +
-                            " (" + targets.length + "건)";
+                            "선택한 알람 " + ACTIONS[action].label + " (" + targets.length + "건)";
                     });
+                    menu.querySelector('button[data-action="delete"]').classList.toggle("solo", allowed.size === 1);
 
                     menu.classList.add("open");
                     const rect = btn.getBoundingClientRect();
